@@ -1,6 +1,6 @@
 ---
 title: "MB5370_wk3.2"
-author: "Ben Cresswell"
+author: "Ran Zhang"
 date: "`r format(Sys.time(), '%d %B, %Y')`"
 
 # Output Config
