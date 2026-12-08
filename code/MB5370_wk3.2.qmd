@@ -1,0 +1,164 @@
+---
+title: "MB5370_wk3.2"
+author: "Ben Cresswell"
+date: "`r format(Sys.time(), '%d %B, %Y')`"
+
+# Output Config
+format: 
+  # HTML Output
+  html:
+    theme: cosmo          # Modern Bootstrap theme with clean typography
+    highlight-style: a11y # High-contrast syntax highlighting for code
+    toc: true             # Includes a Table of Contents
+    toc-depth: 3          # Captures down to sub-subsections (e.g., 3.1.1)
+    toc-location: left    # Pins TOC to left sidebar so it doesn't block main page
+    toc-title: "Contents" # Custom title for the TOC sidebar
+    number-sections: true # Numbers sections automatically (e.g., 1, 1.1, 2)
+    code-fold: true       # Collapses code blocks by default under a dropdown
+    code-summary: "Show code" # Label text on collapsed code blocks
+    code-tools: true      # Adds global code menu (Show/Hide All Code) at top right
+    code-copy: true       # Adds a one-click copy button to code blocks
+    embed-resources: true # Bundles images/CSS into a single stand-alone HTML file
+    df-print: paged       # Formats data frames into interactive paged tables
+    fig-height: 5         # Default plot height in inches
+    fig-width: 8          # Default plot width in inches
+    #fig-responsive: true # Scales figures smoothly across screen sizes
+    smooth-scroll: true   # Enables smooth scrolling when clicking TOC links
+    
+# Code Execution Defaults across all chunks
+execute:
+  echo: true              # Display source code alongside outputs
+  eval: true              # Execute the code in the chunk
+  include: true           # Include the chunk in the final rendered document
+  warning: false          # Suppress warning messages in final rendered document
+  message: false          # Suppress package/function load messages in rendered output
+  knitr:
+    opts_chunk: 
+      comment: "#>"       # Clean output prefix for console printed output
+      dev: "cairo_pdf"    # Uses high-quality Cairo device for crisp vector graphics in PDF
+---
+
+# Temporal and regional changes in the mean individual weight of Barramundi in Queensland (2007–2025)
+
+**Introduction**
+
+Barramundi (*Lates calcarifer*) is an iconic Australian fish species, widely distributed across Queensland and a popular target species in charter fishing. As fishing pressure on wild fish populations, the removal of larger individuals can lead to a decline in the average size of fish caught over time.
+
+This report examines changes in the annual mean individual weight of barramundi caught by charter fishing between 2007 and 2025, comparing two regions in Queensland: the East Coast and the Gulf of Carpentaria (GOC).
+
+**Data Source**
+
+The dataset was obtained from the Queensland Government Open Data Portal, Queensland Fisheries Resource Data and Information, Charter Fishing Annual Species Summary Data.
+
+The dataset contains annual fisheries catch records(financial and calendar), including species common names, reporting regions, reporting years, total catch weight and the number of fish caught.
+
+**Data Wrangling and Analysis**
+
+The original dataset was imported into R studio and filtered to retain only Barramundi records. Only calendar-year records were selected to avoid overlapping reporting periods.
+
+The data were grouped by year and region. Calculated the mean individual weight of Barramundi with total catch weight and the number of fish caught. The data processing workflow included:
+
+- Importing the original Excel dataset into R.
+
+- Filtering records for Barramundi.
+
+- Filtering records for calendar-year records.
+
+- Calculating mean individual weight by dividing total catch weight by the total number of fish caught.
+
+- Visualising annual and regional trends using ggplot2.
+
+```{r setup, include=FALSE}
+#library
+library(tidyverse)
+library(readxl)
+
+#Housekeeping
+rm(list = ls())
+metadata <- read_excel("../data/charter-fishing-annual-species.xlsx")
+#There are 2 different year type "calendar" and "financial", we shall use only calendar
+metadata %>%
+  count(YearType)
+
+#target specie is barramundi, total 104 records
+metadata %>%
+  count(SpeciesCommonName)
+
+#pick out barramundi data
+barramundi_data <- metadata %>%
+  #we only need calendar year and Barramundi
+  filter(
+    YearType == "Calendar",
+    SpeciesCommonName == "Barramundi"
+  ) %>%
+  #pick out time(year), regions, kg and No for calculate mean bodymass
+  select(
+    Year,
+    SpeciesCommonName,
+    Region,
+    Catch_Kg,
+    Catch_No
+  )
+#calculate mean weight
+barramundi_data <- barramundi_data %>%
+  mutate(
+    Mean_weight = Catch_Kg / Catch_No
+  )
+#draw the polt
+#basic code for draw the polt
+plotfish <- ggplot(barramundi_data,
+                aes(x = Year,
+                    y = Mean_weight,
+                    colour = Region)) +
+  geom_line(aes(linetype = Region), linewidth = 0.8) +
+  #make 'QLD' dash line because QLD is a combine of 2 regions
+  scale_linetype_manual(
+    values = c("QLD" = "dashed",
+               "GOC" = "solid",
+               "East Coast" = "solid",
+               "Unspecified" = "solid"),
+    guide = "none"
+  ) +
+  geom_point(size = 2) +
+  labs(
+    title = "Annual changes in mean weight of Barramundi",
+    x = "Year",
+    y = "Mean individual weight (kg)",
+    colour = "Region"
+  ) +
+  #seprate x bar, from 2007 to 2025, seprate by 2 years
+  scale_x_continuous(breaks = seq(2007, 2025, 2)) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    axis.title = element_text(size = 12),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+
+plotfish
+```
+
+![](images/Rplot.png)
+
+Figure 1. Annual changes in the mean individual weight (kg) of Barramundi (*Lates calcarifer*) caught by Queensland charter fisheries between 2007 and 2025. East Coast: red solid line, Gulf of Carpentaria (GOC): green solid line, respectively, overall Queensland (QLD) trend: blue dash line.
+
+**Result**
+
+The mean individual weight of barramundi caught in both the East Coast and the Gulf of Carpentaria (GOC) generally ranged from 2.5 to 5 kg. Between 2008 and 2012, the mean individual weight was higher in the GOC than on the East Coast. However, between 2014 and 2022, the East Coast recorded higher mean individual weights.
+
+Neither region showed a clear declining trend in mean individual weight over time. However, the mean individual weight on the East Coast increased unusually to over 7.5 kg in 2019.
+
+**Disscussion**
+
+Overall, the body size of barramundi showed no clear increasing or decreasing trend between 2007 and 2025. Potential explanations for the unusual increase on 2019 include:
+
+- Changes in fishing locations: Fishers went to new fishing area with larger fish.
+
+- Catch selectivity: Fishers keep larger fish, but it cannot explain why only happen on 2019.
+
+- Environmental conditions: Environmental condition change.
+
+<!-- -->
+
+- Potential reporting errors: The data were obtained from mandatory daily logbooks completed by charter boat operators themselves and may therefore contain reporting errors.
